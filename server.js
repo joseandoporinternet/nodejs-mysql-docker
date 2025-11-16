@@ -8,11 +8,7 @@ var corsOptions = {
 };
 
 app.use(cors(corsOptions));
-
-// parse requests of content-type - application/json
 app.use(express.json());
-
-// parse requests of content-type - application/x-www-form-urlencoded
 app.use(express.urlencoded({ extended: true }));
 
 // simple route
@@ -22,17 +18,29 @@ app.get("/", (req, res) => {
 
 require("./app/routes/tutorial.routes")(app);
 
-// set port, listen for requests
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}.`);
-});
-
 const db = require("./app/models");
-db.sequelize.sync()
-  .then(() => {
-    console.log("Synced db.");
-  })
-  .catch((err) => {
-    console.log("Failed to sync db: " + err.message);
+
+// Función para esperar X milisegundos
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function startServer() {
+  console.log("⏳ Esperando 60 segundos para que MySQL esté listo...");
+  await delay(60000);
+
+  try {
+    await db.sequelize.sync();
+    console.log("✅ Synced db.");
+  } catch (err) {
+    console.log("❌ Failed to sync db: " + err.message);
+  }
+
+  const PORT = process.env.PORT || 8080;
+  app.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT}.`);
   });
+}
+
+// Iniciar todo
+startServer();
